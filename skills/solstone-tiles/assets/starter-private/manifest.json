@@ -1,0 +1,19 @@
+{
+  "name": "journal pulse",
+  "short_name": "pulse",
+  "description": "private tile showing facets, speakers, body rhythm, and photos.",
+  "theme_color": "#f6f2ea",
+  "background_color": "#f6f2ea",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "128x128",
+      "purpose": "any"
+    }
+  ],
+  "protocols": {
+    "solstone.journal": {
+      "version": 1
+    }
+  }
+}

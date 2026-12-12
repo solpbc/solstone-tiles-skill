@@ -1,0 +1,19 @@
+{
+  "name": "journal pulse (sample ready)",
+  "short_name": "pulse",
+  "description": "dual-use tile: your journal in the solstone app, or a labelled William Shakespeare sample outside it.",
+  "theme_color": "#f6f2ea",
+  "background_color": "#f6f2ea",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "128x128",
+      "purpose": "any"
+    }
+  ],
+  "protocols": {
+    "solstone.journal": {
+      "version": 1
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name": "solpbc-solstone-tiles",
+  "owner": {
+    "name": "sol pbc",
+    "url": "https://solpbc.org"
+  },
+  "metadata": {
+    "description": "agent skill, journal.v1 schemas, MIT client shim, and synthetic William fallback for solstone journal Web Tiles.",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "solstone-tiles",
+      "source": "./",
+      "description": "build, test, and sync solstone journal Web Tiles (journal.v1) layered on web-tiles, with MIT solstone-tile.js, schemas, and a synthetic William sample fallback.",
+      "version": "0.1.0",
+      "author": {
+        "name": "sol pbc",
+        "url": "https://solpbc.org"
+      },
+      "homepage": "https://github.com/solpbc/solstone-tiles-skill",
+      "repository": "https://github.com/solpbc/solstone-tiles-skill",
+      "license": "MIT",
+      "keywords": [
+        "solstone",
+        "web-tiles",
+        "dasl",
+        "journal",
+        "agent-skills"
+      ]
+    }
+  ]
+}

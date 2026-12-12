@@ -1,0 +1,46 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "solstone-tiles",
+  "version": "0.1.0",
+  "description": "build, test, and sync solstone journal Web Tiles (journal.v1) layered on web-tiles, with MIT solstone-tile.js, schemas, and a synthetic William sample fallback.",
+  "author": {
+    "name": "sol pbc",
+    "url": "https://solpbc.org"
+  },
+  "homepage": "https://github.com/solpbc/solstone-tiles-skill",
+  "repository": "https://github.com/solpbc/solstone-tiles-skill",
+  "license": "MIT",
+  "keywords": [
+    "solstone",
+    "web-tiles",
+    "dasl",
+    "journal",
+    "agent-skills"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "solstone journal Web Tiles",
+        "shortDescription": "build solstone journal Web Tiles",
+        "longDescription": "build, validate, preview, and sync solstone journal Web Tiles (journal.v1) layered on solpbc/web-tiles-skill, bundling the MIT solstone-tile.js client, executable schemas, offline preview scenarios, and a synthetic William sample fallback.",
+        "developerName": "sol pbc",
+        "category": "Developer Tools",
+        "capabilities": [
+          "scaffold private and dual-use journal tiles",
+          "author tiles that read journal.v1 facets, activities, body days, photos, and search",
+          "simulate eight offline journal scenarios during local preview",
+          "bundle a synthetic William sample fallback for external web galleries"
+        ],
+        "websiteURL": "https://github.com/solpbc/solstone-tiles-skill",
+        "defaultPrompt": [
+          "build a private solstone journal tile showing weekly activities and top places, then pack it as a .tile file.",
+          "create a shareable dual-use solstone journal tile with the synthetic William sample fallback for gallery preview.",
+          "test this solstone journal tile against empty, partial, and zero-versus-missing preview scenarios."
+        ],
+        "brandColor": "#B4532A",
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/logo.png"
+      }
+    }
+  }
+}
