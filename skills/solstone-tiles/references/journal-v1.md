@@ -31,11 +31,11 @@ inclusive dates `from` and `to` use ISO `YYYY-MM-DD` in `api.ready.context.timez
 | `entity` | `ref` *(from `entities`)* | `{ id, ref, name, type?, facets[], has_photo, description?, open_handle, notes_page }` |
 | `speakers` | `from`, `to`, `facet?` | `items: [{ id, name, lines, latest_open_handle? }]` *(includes `owner`, `unknown`)* |
 | `transcriptLines` | `from`, `to`, `facet?` | `items: [{ day, time?, speaker?, speaker_id?, speaker_candidate?, untimed?, text, open_handle, screen_ref? }]` |
-| `bodyDays` | `from`, `to` | `items: [{ day, open_handle, movement[], readings[], nights[] }]` *(sleep on waking morning; missing !== `0`)* |
+| `bodyDays` | `from`, `to` | `items: [{ day, open_handle, movement[], readings[], nights[] }]` *(per-source arrays; sleep on waking morning; missing !== `0`)* |
 | `places` | `from`, `to` | `items` *(stays/visits)* + ranked `places: [{ id, name, visits }]` |
 | `photos` | `from`, `to`, `facet?`, `q?`, `entity?` | `items: [{ day, time?, ref, title, description?, facet_ids?, has_thumb, open_handle }]` |
 | `activities` | `from`, `to`, `facet?`, `entity?` | `items: [{ id, ref, day, start?, end?, duration_sec?, kind?, title, facet, participants[], participant_ids[], open_handle }]` |
-| `activityRollup` | `from`, `to`, `group_by`, `facet?`, `entity?` | `groups: [{ key, count }]`, `total` *(`group_by`: `month\|day\|hour\|facet\|activity\|person` by ID)* |
+| `activityRollup` | `from`, `to`, `group_by`, `facet?`, `entity?` | `groups: [{ key, count }]`, `total` *(`group_by`: `month\|day\|hour\|facet\|activity\|person`; `facet` and `person` keys are IDs, join via `facets`/`entities` for display names)* |
 | `coPresence` | `from`, `to`, `facet?` | `people[]` + `edges: [{ a, b, activities, days }]` |
 | `search` | `from`, `to`, `q`, `facet?` | `items: [{ day, kind, snippet, ref, open_handle }]` *(`calendar\|notes\|documents\|transcripts\|messages\|experiences`)* |
 | `media` | `ref`, `variant?` (`"thumb"`) *(no `limit`/`cursor`)* | `{ state: "ok", eof: true, mime: "image/jpeg", width, height, served: "thumb", bytes_b64, total_bytes }` or `{ state: "unavailable"\|"unsupported", eof: true }` |

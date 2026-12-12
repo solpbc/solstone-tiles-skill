@@ -23,7 +23,7 @@ if `web-tiles` is not loaded in your workspace yet, install or fetch it from `ht
 
 ## authoring workflow
 
-1. **scaffold:** copy `assets/starter-private/` or `assets/starter-shareable/` into a clean working directory, or use `tile-kit init <dir> --template <starter-dir>`, and run `build-demo.mjs` to install verbatim MIT `/lib/solstone-tile.js` (and `/demo/*` if shareable).
+1. **scaffold:** copy `assets/starter-private/` or `assets/starter-shareable/` into a clean working directory, or use `tile-kit init <dir> --template <starter-dir>`, and run `build-demo.mjs` to install verbatim MIT `/lib/solstone-tile.js` (and `/demo/*` if shareable). update `short_name` in `manifest.json`, and when generating a raster icon with `tile-kit icon` against a light `theme_color`, pass explicit contrasting `--bg` and `--fg` colors.
 2. **read the contract:** load `references/journal-v1.md` (and exact schemas under `references/schemas/`) for all 13 `journal.v1.*` reads, `api.thumbnail(ref)`, `api.openRecord(handle)`, `api.store`, and error codes.
    - always render journal text with `textContent` (never `innerHTML`).
    - keep `missing` distinct from `0`, surface `coverage` (`partial`, `lower_bound`, `no_data`), and allow extra fields and unknown enum values.
@@ -43,7 +43,7 @@ if `web-tiles` is not loaded in your workspace yet, install or fetch it from `ht
      scenarios: `normal`, `empty`, `partial`, `lower_bound`, `large`, `zero_vs_missing`, `removed_record`, `error` (`--error-code <code?>`), plus optional `--persist-store /tmp/kv.json`.
      note: for a **shareable** tile, serve the 2-line marker (`export const proto = 'solstone.journal.tile'; export const v = 1;`) at `/.well-known/web-tiles/solstone.js` in your test harness (for example Playwright `page.route`) when testing the live bridge, and assert **0 requests to `/demo/*`**.
    - **standalone web gallery fallback (shareable tiles only):** run `tile-kit preview <tile-dir> --strict --promise-reply` without a marker route (`404` on `solstone.js`) and assert the William sample banner is visible, all reads render cleanly, and **0 requests hit `data.js`**.
-   - check mobile (`390px`) and desktop (`760px+`) viewports with zero console or page errors.
+   - in Playwright checks against `tile-kit preview`, use `waitUntil: 'domcontentloaded'` plus an explicit selector (avoid `'networkidle'`, since the preview SSE stream stays open). check mobile (`390px`) and desktop (`760px+`) viewports with zero runtime `pageerror` events (in standalone mode, the two expected `404` network logs for `solstone.js` are normal).
 5. **pack or sync to a journal:**
    - **offline `.tile` delivery:** `python3 <web-tiles>/scripts/tile-kit.py pack <tile-dir> -o <slug>.tile --profile locked --strict`.
    - **connected journal via MCP:** when a connected journal build has MCP tile suggestions enabled and exposes `read_tiles` and `edit_tile`, follow `references/mcp-sync.md` (keeping every HTTP/1 request under `200 KiB`). remind the owner nothing is added or updated until they approve it at `/app/tiles/`.
