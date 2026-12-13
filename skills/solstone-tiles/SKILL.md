@@ -32,7 +32,7 @@ if `web-tiles` is not loaded in your workspace yet, install or fetch it from `ht
    ```bash
    python3 <web-tiles>/scripts/tile-kit.py validate <tile-dir> --profile locked --strict
    ```
-   fix every error and warning before previewing or packing.
+   fix every error and warning before previewing or packing (`--profile locked` enforces the `128` files, `1 MiB` per file, `4 MiB` per-path total, `1 MiB` manifest, and safe ASCII `[A-Za-z0-9/._~-]` path rules used by tiles-enabled journal releases).
 4. **test both live-bridge scenarios and standalone fallback:**
    - **live journal simulation (all scenarios):**
      ```bash

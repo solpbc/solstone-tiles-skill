@@ -4,7 +4,8 @@ in supporting solstone app releases, every journal tile runs inside a hardened o
 
 ## hardened runtime limits
 
-- **no network:** outbound `fetch`, `XHR`, `WebSocket`, `EventSource`, and external `<script>`, `<link>`, `<img>`, or `@font-face` URLs are blocked. inline or package every asset locally with leading-slash paths and zero query strings.
+- **no network:** outbound `fetch`, `XHR`, `WebSocket`, `EventSource`, and external `<script>`, `<link>`, `<img>`, or `@font-face` URLs are blocked. inline or package every asset locally with leading-slash ASCII `[A-Za-z0-9/._~-]` paths (`1..=512` bytes, no trailing `/` except `/`) and zero query strings.
+- **package limits (on tiles-enabled journal releases):** at most `128` files, `1 MiB` per file, `1 MiB` manifest, and `4 MiB` total counted across every resource path (enforced identically for `.tile` upload, ATProto import, MCP `edit_tile`, and `web-tiles` `tile-kit --profile locked --strict`).
 - **Apple Lockdown Mode safe:** avoid WebAssembly, Web Workers, `localStorage`, `sessionStorage`, `IndexedDB`, Cache Storage, WebGL, `eval`, `new Function`, JIT-dependent validators, and external `@font-face` (use system font stacks).
 - **DOM safety:** render every journal string via `textContent` and DOM constructors. never use `innerHTML`, `outerHTML`, or `insertAdjacentHTML`.
 - **validate strictly:** run `web-tiles` `tile-kit validate <dir> --profile locked --strict` and fix every error and warning before packing.
@@ -19,6 +20,6 @@ in supporting solstone app releases, every journal tile runs inside a hardened o
 ## honest data presentation
 
 - **missing is not zero:** keep absent days or missing readings visibly distinct from a measured `0` (for example `"steps missing"` versus `"0 steps"`).
-- **coverage badges:** surface `partial`, `lower_bound`, and `truncated` honestly using plain labels (`partial`, `at least`, `no data`) so owners never mistake an incomplete scan for a complete total.
+- **coverage badges:** surface `coverage` (`partial`, `lower_bound`, `no_data`) and row `truncated: true` honestly using plain labels (`partial`, `at least`, `no data`, `truncated`) so owners never mistake an incomplete scan for a complete total.
 - **explicit navigation:** trigger `api.openRecord(handle)` only inside a direct click or tap handler, and handle `not_available` gracefully.
 - **sample transparency:** when the dual-use William fallback is active outside the solstone app, keep the fictional sample label visible across all views.
