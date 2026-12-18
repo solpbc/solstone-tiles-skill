@@ -40,6 +40,7 @@ export const READ_OPS = Object.freeze([
   'journal.v1.coPresence',
   'journal.v1.search',
   'journal.v1.transcriptLines',
+  'journal.v1.glows',
 ]);
 
 const encoder = new TextEncoder();
@@ -91,14 +92,33 @@ function cmpUtf8(a, b) {
   return ab.length - bb.length;
 }
 
+const decoder = new TextDecoder('utf-8', {ignoreBOM: true});
+
+function utf8Boundary(bytes, end) {
+  while (end < bytes.length && (bytes[end] & 0xc0) === 0x80) end--;
+  return end;
+}
+
 function truncateUtf8Half(s) {
-  if (!s.length) return '';
-  let cut = Math.floor(s.length / 2);
-  if (cut > 0 && cut < s.length) {
-    const code = s.charCodeAt(cut - 1);
-    if (code >= 0xd800 && code <= 0xdbff) cut--;
+  const bytes = encoder.encode(s);
+  return decoder.decode(bytes.subarray(0, utf8Boundary(bytes, Math.floor(bytes.length / 2))));
+}
+
+// Each glow line can span multiple complete rows. Only page shortening loses text.
+function glowRows(days) {
+  const rows = [];
+  for (const {day, glows} of days.sort((a, b) => cmpUtf8(b.day, a.day))) {
+    for (const text of glows || []) {
+      if (!text.trim()) continue;
+      const bytes = encoder.encode(text);
+      for (let start = 0; start < bytes.length;) {
+        const end = utf8Boundary(bytes, Math.min(start + 8192, bytes.length));
+        rows.push({day, text: decoder.decode(bytes.subarray(start, end))});
+        start = end;
+      }
+    }
   }
-  return s.slice(0, cut);
+  return rows;
 }
 
 const SHORTEN_KEYS = new Set([
@@ -534,6 +554,18 @@ export function createJournalEngine({
     if (range.error) return range.error;
     const partialRange = forcePartial || range.extendsOutside;
     const subDays = filterDays(range.from, range.to);
+
+    if (shortOp === 'glows') {
+      if (!checkAllowedKeys(params, new Set(['limit', 'cursor', 'from', 'to']))) return err('invalid', 'unknown parameter');
+      return paginate({
+        op: shortOp,
+        querySig: JSON.stringify({op: shortOp, from: range.from, to: range.to}),
+        rows: glowRows(subDays),
+        limit: paging.limit,
+        cursor: paging.cursor,
+        partial: partialRange,
+      });
+    }
 
     if (shortOp === 'speakers') {
       if (!checkAllowedKeys(params, new Set(['limit', 'cursor', 'from', 'to', 'facet']))) return err('invalid', 'unknown parameter');

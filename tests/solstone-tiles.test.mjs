@@ -100,7 +100,7 @@ test('build-demo refuses live, dangling, and nested symlinks as well as invalid 
   }
 });
 
-test('connect(local.load) executes all 13 journal.v1 ops, store quotas, paging, and media', async () => {
+test('connect(local.load) executes journal.v1 ops, store quotas, paging, and media', async () => {
   const clientMod = await import(
     pathToFileURL(path.join(SKILL_ROOT, 'assets', 'starter-shareable', 'lib', 'solstone-tile.js')).href
   );
@@ -113,7 +113,25 @@ test('connect(local.load) executes all 13 journal.v1 ops, store quotas, paging, 
   assert.ok(api, 'connect(local.load) should return an api object');
   assert.equal(api.ready.context.today, '2025-10-29');
   assert.equal(api.ready.context.timezone, 'Europe/London');
-  assert.equal(api.ready.capabilities.ops.length, 19);
+  const vectors = JSON.parse(fs.readFileSync(path.join(SKILL_ROOT, 'references/schemas/vectors.json')));
+  const builtins = ['sys.discover', 'host.openRecord', 'store.get', 'store.put', 'store.delete', 'store.list'];
+  assert.deepEqual([...api.ready.capabilities.ops].sort(), [...builtins, ...vectors.map(v => v.op)].sort());
+  const glowRange = {from: '2025-10-16', to: api.ready.context.today, limit: 1};
+  const glowPage = await api.read('glows', glowRange);
+  assert.equal(glowPage.coverage, 'exact');
+  assert.equal(glowPage.items.length, 1);
+  assert.ok(glowPage.has_more && glowPage.next_cursor);
+  const moreGlows = await api.read('glows', {...glowRange, cursor: glowPage.next_cursor});
+  assert.notEqual(glowPage.items[0].text, moreGlows.items[0].text);
+  for (const row of [...glowPage.items, ...moreGlows.items]) {
+    assert.deepEqual(Object.keys(row).sort(), ['day', 'text']);
+    assert.ok(row.text.length > 0);
+  }
+  await assert.rejects(api.read('glows', {...glowRange, facet: 'work'}), {code: 'invalid'});
+  await assert.rejects(
+    api.read('glows', {...glowRange, from: '2025-10-17', cursor: glowPage.next_cursor}),
+    {code: 'expired_continuation'}
+  );
 
   const facets = await api.read('facets', {limit: 50});
   assert.equal(facets.items.length, 4);
@@ -204,6 +222,91 @@ test('connect(local.load) executes all 13 journal.v1 ops, store quotas, paging, 
 
   api.close();
   local.dispose();
+});
+
+test('client and preview agree with the journal glow vector on its own date', async () => {
+  const {connect} = await import('../skills/solstone-tiles/assets/client/solstone-tile.js');
+  const {createJournalEngine} = await import('../skills/solstone-tiles/assets/demo-runtime/engine.js');
+  const vectors = JSON.parse(fs.readFileSync(path.join(SKILL_ROOT, 'references/schemas/vectors.json')));
+  const vector = vectors.find(v => v.op === 'journal.v1.glows');
+  assert.ok(vector?.result.items.length);
+  const day = vector.params.to;
+  const engine = createJournalEngine({
+    meta: {from: day, today: day, timezone: 'UTC'},
+    directory: {facets: [], entities: []},
+    days: [{day, glows: vector.result.items.map(row => row.text), lines: [{text: 'unrelated transcript'}]}],
+  });
+  const wire = {
+    addDataHandler() {},
+    listen() {},
+    async sendData(request) {
+      if (request.op === 'sys.discover') return engine.dispatch(request);
+      assert.equal(request.op, vector.op);
+      assert.deepEqual(request.params, vector.params);
+      const reply = await engine.dispatch(request);
+      assert.deepEqual(reply.result, vector.result);
+      return reply;
+    },
+  };
+  const api = await connect(async p => p.endsWith('/data.js') ? wire : null);
+  assert.ok(api.ready.capabilities.ops.includes(vector.op));
+  assert.deepEqual(await api.read('glows', {from: day, to: day}), vector.result);
+  api.close();
+  engine.dispose();
+  const unavailable = createJournalEngine({
+    meta: {from: day, today: day, timezone: 'UTC'},
+    directory: {facets: [], entities: []},
+    days: [],
+    options: {injectError: 'not_available'},
+  });
+  const offline = await connect(async p => p.endsWith('/data.js')
+    ? {...wire, sendData: request => unavailable.dispatch(request)} : null);
+  await assert.rejects(offline.read('glows', vector.params), {code: 'not_available'});
+  offline.close();
+  unavailable.dispose();
+});
+
+test('glow lines split at UTF-8 boundaries, page without loss and flag shortened prefixes', async () => {
+  const {createJournalEngine} = await import('../skills/solstone-tiles/assets/demo-runtime/engine.js');
+  const from = '2025-10-27', to = '2025-10-29';
+  const fullLines = Array.from({length: 6}, (_, i) => String(i).repeat(8192));
+  const prefix = 'a'.repeat(8191);
+  // Escaping this line in JSON pushes one row past the page budget.
+  const escaped = '🍂' + '\u0001'.repeat(8188);
+  const engine = createJournalEngine({
+    meta: {from, today: to, timezone: 'UTC'},
+    directory: {facets: [], entities: []},
+    days: [
+      {day: from, glows: [escaped]},
+      {day: '2025-10-28', glows: [prefix + '🍂']},
+      {day: to, glows: fullLines},
+    ],
+  });
+  const read = async params => {
+    const reply = await engine.dispatch({proto: 'solstone.journal.tile', v: 1, id: 1, op: 'journal.v1.glows', params});
+    assert.ok(reply.ok);
+    assert.ok(Buffer.byteLength(JSON.stringify(reply)) <= 49152);
+    return reply.result;
+  };
+  const first = await read({from, to});
+  assert.ok(first.has_more && first.next_cursor);
+  assert.equal(first.returned, 5);
+  assert.equal(first.coverage, 'exact');
+  const second = await read({from, to, cursor: first.next_cursor});
+  assert.equal(second.coverage, 'exact');
+  assert.deepEqual([...first.items, ...second.items], [
+    ...fullLines.map(text => ({day: to, text})),
+    {day: '2025-10-28', text: prefix},
+    {day: '2025-10-28', text: '🍂'},
+  ]);
+  assert.ok(second.has_more && second.next_cursor);
+  const last = await read({from, to, cursor: second.next_cursor});
+  assert.equal(last.coverage, 'partial');
+  assert.equal(last.has_more, false);
+  assert.equal(last.returned, 1);
+  const [row] = last.items;
+  assert.ok(row.truncated && row.text.length && row.text.length < escaped.length && escaped.startsWith(row.text));
+  engine.dispose();
 });
 
 test('engine enforces 65536 B envelope cap, strict top-level keys, valid id, and synchronized shortening', async () => {
@@ -327,6 +430,13 @@ test('journal-mock NDJSON bridge verifies all 8 scenarios, survives non-object l
     const storePath = path.join(tmp, 'kv.json');
 
     // 1. normal + persist-store + malformed non-object line resilience (`null` followed by valid request)
+    const glows = JSON.stringify({
+      event: 'data',
+      payload: {
+        proto: 'solstone.journal.tile', v: 1, id: 3, op: 'journal.v1.glows',
+        params: {from: '2025-10-16', to: '2025-10-29'},
+      },
+    });
     const normalMsgs = [
       JSON.stringify({event: 'ready'}),
       'null',
@@ -345,6 +455,7 @@ test('journal-mock NDJSON bridge verifies all 8 scenarios, survives non-object l
           params: {key: 'view', value: 'week'},
         },
       }),
+      glows,
     ];
     const normalRes = runNode(
       JOURNAL_MOCK,
@@ -353,7 +464,9 @@ test('journal-mock NDJSON bridge verifies all 8 scenarios, survives non-object l
     );
     assert.equal(normalRes.status, 0, normalRes.stderr);
     const normalLines = normalRes.stdout.trim().split('\n').map(l => JSON.parse(l));
-    assert.equal(normalLines.length, 5);
+    assert.equal(normalLines.length, 6);
+    assert.ok(normalLines[3].replies[0].result.capabilities.ops.includes('journal.v1.glows'));
+    assert.ok(normalLines[5].replies[0].result.items.length > 0);
     assert.equal(normalLines[1].replies.length, 0);
     assert.equal(normalLines[2].replies.length, 0);
     assert.equal(normalLines[3].replies[0].ok, true);
@@ -378,11 +491,17 @@ test('journal-mock NDJSON bridge verifies all 8 scenarios, survives non-object l
             params: {from: '2025-10-16', to: '2025-10-29', limit: 10},
           },
         }),
+        glows,
       ];
       const res = runNode(JOURNAL_MOCK, ['--scenario', name, ...extra], msgs.join('\n') + '\n');
       assert.equal(res.status, 0, `${name}: ${res.stderr}`);
-      const reply = JSON.parse(res.stdout.trim()).replies[0];
-      check(reply);
+      const replies = res.stdout.trim().split('\n');
+      assert.equal(replies.length, 2);
+      check(JSON.parse(replies[0]).replies[0]);
+      const glow = JSON.parse(replies[1]).replies[0];
+      if (name === 'empty') assert.equal(glow.result.coverage, 'no_data');
+      if (name === 'lower_bound') assert.equal(glow.result.coverage, 'exact');
+      else check(glow);
     }
 
     // 3. zero_vs_missing: 2025-10-20 absent, 2025-10-21 present with steps === 0

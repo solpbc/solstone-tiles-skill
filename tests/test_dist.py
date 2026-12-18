@@ -22,6 +22,7 @@ EXPECTED_SCHEMA_FILES = {
     "entities.schema.json",
     "entity.schema.json",
     "facets.schema.json",
+    "glows.schema.json",
     "media.schema.json",
     "photos.schema.json",
     "places.schema.json",
@@ -59,7 +60,13 @@ def test_schemas_and_vectors_are_valid_json() -> None:
     for name in sorted(found):
         parsed = json.loads((schemas_dir / name).read_text(encoding="utf-8"))
         if name == "vectors.json":
-            assert isinstance(parsed, list) and len(parsed) >= 13
+            assert isinstance(parsed, list)
+            assert {row["op"] for row in parsed} == {
+                f"journal.v1.{filename.removesuffix('.schema.json')}"
+                for filename in found
+                if filename.endswith(".schema.json")
+                and filename != "vocabulary-envelope.v1.schema.json"
+            }
         else:
             assert isinstance(parsed, dict)
 

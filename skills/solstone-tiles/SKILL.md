@@ -24,7 +24,7 @@ if `web-tiles` is not loaded in your workspace yet, install or fetch it from `ht
 ## authoring workflow
 
 1. **scaffold:** copy `assets/starter-private/` or `assets/starter-shareable/` into a clean working directory, or use `tile-kit init <dir> --template <starter-dir>`, and run `build-demo.mjs` to install verbatim MIT `/lib/solstone-tile.js` (and `/demo/*` if shareable). update `short_name` in `manifest.json`, and when generating a raster icon with `tile-kit icon` against a light `theme_color`, pass explicit contrasting `--bg` and `--fg` colors.
-2. **read the contract:** load `references/journal-v1.md` (and exact schemas under `references/schemas/`) for all 13 `journal.v1.*` reads, `api.thumbnail(ref)`, `api.openRecord(handle)`, `api.store`, and error codes.
+2. **read the contract:** load `references/journal-v1.md` (and exact schemas under `references/schemas/`) for `journal.v1.*` reads, `api.thumbnail(ref)`, `api.openRecord(handle)`, `api.store`, and error codes. check discovery before using optional reads such as `journal.v1.glows`.
    - always render journal text with `textContent` (never `innerHTML`).
    - keep `missing` distinct from `0`, surface `coverage` (`partial`, `lower_bound`, `no_data`), and allow extra fields and unknown enum values.
    - follow `references/ui-conventions.md` (Apple Lockdown Mode safe, `128x128` PNG `/icon.png`, no fake window chrome).
@@ -50,9 +50,9 @@ if `web-tiles` is not loaded in your workspace yet, install or fetch it from `ht
 
 ## reference map
 
-- `references/journal-v1.md`: `solstone-tile.js` client API, all 13 `journal.v1.*` ops, paging, limits, and error codes.
+- `references/journal-v1.md`: `solstone-tile.js` client API, `journal.v1.*` ops, paging, limits, and error codes.
 - `references/dual-use-fallback.md`: viewer-marker selector, legacy `tile:` and `.tile.invalid` protection, and sample labeling.
 - `references/mcp-sync.md`: `read_tiles` and `edit_tile` workflow, forking rules, and `200 KiB` chaining.
 - `references/ui-conventions.md`: Apple Lockdown Mode safety, icons, visual palette, and honest coverage UI.
-- `references/schemas/`: `vocabulary-envelope.v1.schema.json`, all 13 `journal.v1` operation `*.schema.json` files (flat in `references/schemas/`), and `vectors.json`.
+- `references/schemas/`: `vocabulary-envelope.v1.schema.json`, all `journal.v1` operation `*.schema.json` files, and `vectors.json`.
 - `PROVENANCE.md`: licensing and synthetic William sample provenance.

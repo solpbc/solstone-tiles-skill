@@ -3051,6 +3051,9 @@
     },
     {
       "day": "2025-10-27",
+      "glows": [
+        "The borrowed book smells of woodsmoke."
+      ],
       "activities": [
         {
           "id": "meeting_083000_720",
@@ -3430,6 +3433,10 @@
     },
     {
       "day": "2025-10-29",
+      "glows": [
+        "I could hear the oars before I saw the boat.",
+        "Try the first line again, more slowly."
+      ],
       "activities": [
         {
           "id": "frame_091000_180",

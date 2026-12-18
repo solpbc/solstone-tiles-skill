@@ -20,7 +20,7 @@ const page = await api.read('activities', {from: today, to: today, limit: 20});
 - check `api.ready?.capabilities?.ops` for full operation names (`journal.v1.photos`), and pass only the short suffix (`'photos'`) to `api.read(name, params)`.
 - optional manifest declaration `"protocols": { "solstone.journal": { "version": 1 } }` describes compatibility only; it grants no access.
 
-## all 13 `journal.v1.*` read operations
+## `journal.v1.*` read operations
 
 inclusive dates `from` and `to` use ISO `YYYY-MM-DD` in `api.ready.context.timezone`, spanning `1..=366` days through `today`. omit unused optional parameters (`additionalProperties: false` on params).
 
@@ -31,6 +31,7 @@ inclusive dates `from` and `to` use ISO `YYYY-MM-DD` in `api.ready.context.timez
 | `entity` | `ref` *(from `entities`)* | `{ id, ref, name, type?, facets[], has_photo, description?, open_handle, notes_page }` |
 | `speakers` | `from`, `to`, `facet?` | `items: [{ id, name, lines, latest_open_handle? }]` *(includes `owner`, `unknown`)* |
 | `transcriptLines` | `from`, `to`, `facet?` | `items: [{ day, time?, speaker?, speaker_id?, speaker_candidate?, untimed?, text, open_handle, screen_ref? }]` |
+| `glows` (optional) | `from`, `to` | `items: [{ day, text, truncated? }]` |
 | `bodyDays` | `from`, `to` | `items: [{ day, open_handle, movement[], readings[], nights[] }]` *(per-source arrays; sleep on waking morning; missing !== `0`)* |
 | `places` | `from`, `to` | `items` *(stays/visits)* + ranked `places: [{ id, name, visits }]` |
 | `photos` | `from`, `to`, `facet?`, `q?`, `entity?` | `items: [{ day, time?, ref, title, description?, facet_ids?, has_thumb, open_handle }]` |
@@ -39,6 +40,12 @@ inclusive dates `from` and `to` use ISO `YYYY-MM-DD` in `api.ready.context.timez
 | `coPresence` | `from`, `to`, `facet?` | `people[]` + `edges: [{ a, b, activities, days }]` |
 | `search` | `from`, `to`, `q`, `facet?` | `items: [{ day, kind, snippet, ref, open_handle }]` *(`calendar\|notes\|documents\|transcripts\|messages\|experiences`)* |
 | `media` | `ref`, `variant?` (`"thumb"`) *(no `limit`/`cursor`)* | `{ state: "ok", eof: true, mime: "image/jpeg", width, height, served: "thumb", bytes_b64, total_bytes }` or `{ state: "unavailable"\|"unsupported", eof: true }` |
+
+## glow text
+
+check `api.ready?.capabilities?.ops?.includes('journal.v1.glows')` before calling `await api.read('glows', {from, to})`. if the operation is missing or the read rejects with `err.code === 'not_available'`, show that glows are unavailable. `no_data` means the range has no glow lines. never switch to sample data in the viewer.
+
+each row contains the day and words the owner typed or spoke, with speech transcribed. days come newest first, with recordings in time order, then lines in time order within each recording. a long line can span rows of up to 8,192 UTF-8 bytes each. count rows as lines or fragments, never as individual glows. the read returns no audio, camera descriptions or handles. coverage can be `partial` while speech is still being transcribed or if transcription failed.
 
 ## paging, coverage, media, store, and errors
 
