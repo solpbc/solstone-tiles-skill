@@ -1,6 +1,6 @@
 # syncing tiles with a live journal via MCP
 
-when connected to a solstone journal build that exposes `read_tiles` and `edit_tile` (enabled by default per connection, toggleable by the owner at `/app/agents/`), use these two tools to inspect, fork, or suggest updates. when those tools are unavailable on a connection, pack a `.tile` archive with `web-tiles` so the owner can add it at `/app/tiles/` on a journal release that supports tiles.
+when connected to a solstone journal build that exposes `read_tiles` and `edit_tile`, use these two tools to inspect, fork, or suggest updates. tiles is included in the `everyday` and `everything` agent permission presets, unchecked in `custom` on `/authorize`, and off for new keys until the owner allows it at `/app/agents/` or via `solstone journal mcp permission set` (using `--preset everyday` or `--preset everything` with any `--facet` flags, or passing `--tiles` alone or alongside any existing `--category`, `--facet`, and `--places-precision` flags; `--preset` cannot be combined with `--category` or `--places-precision`, and `set` replaces the connection's whole permission set). when those tools are unavailable on a connection, pack a `.tile` archive with `web-tiles` so the owner can add it at `/app/tiles/` on a journal release that supports tiles.
 
 ## 1. inspect before editing (`read_tiles`, read-only)
 
